@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>F Control</title>
+<meta name="claude:search" content="F Control is a two-player tactical board game played in the browser. Two armies, red and blue, race to storm each other's base, with eight fighters each and a rolling 3D dice deciding every action. It has a landing page, a how-to-play guide and a hot-seat game board. Similar to a dice-driven strategy board game.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#07090d;--panel:#10151d;--line:#233044;--txt:#e8edf5;--mut:#8d9bb0;--red:#ff3b3b;--red2:#a81616;--blue:#3b9bff;--blue2:#1450a8;--gold:#ffc83d;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--txt);font-family:"Rajdhani","Segoe UI",system-ui,sans-serif;font-size:17px}
+body{min-height:100vh;background:radial-gradient(ellipse at 20% 0,#2a0b0e 0,transparent 45%),radial-gradient(ellipse at 80% 0,#0b1e3a 0,transparent 45%),var(--bg)}
+h1,h2,h3{font-family:"Orbitron","Segoe UI",system-ui,sans-serif;margin:0;letter-spacing:.04em}
+button{font:inherit;cursor:pointer}
+.btn{border:2px solid var(--gold);background:linear-gradient(#2a2410,#15120a);color:var(--gold);padding:.7em 1.6em;font-weight:700;letter-spacing:.08em;border-radius:6px;font-size:1.05rem;transition:transform .12s,background .12s}
+@media(hover:hover){.btn:hover:not(:disabled){transform:translateY(-2px);background:#3a3112}}
+.btn,.cell{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+a.btn{display:inline-block;text-align:center;text-decoration:none}
+.menu a.btn{display:block}
+.btn:disabled{opacity:.35;cursor:default}
+.btn.ghost{border-color:var(--line);color:var(--txt);background:var(--panel)}
+.btn:focus-visible,.cell:focus-visible{outline:3px solid #fff;outline-offset:2px}
+/* landing */
+.home{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:24px;text-align:center}
+.logo{font-size:clamp(3.4rem,17vw,8rem);font-weight:900;line-height:.95;display:flex;align-items:center;gap:.08em}
+.logo .lf{color:var(--red);text-shadow:0 0 28px #ff3b3b99}
+.logo .c{color:var(--blue);text-shadow:0 0 28px #3b9bff99}
+.logo small{display:block}
+.tag{color:var(--mut);max-width:30em;margin:0}
+.menu{display:flex;flex-direction:column;gap:14px;width:min(320px,86vw)}
+.rings{width:min(240px,60vw);aspect-ratio:1;border-radius:50%;border:2px solid var(--line);position:relative;display:grid;place-items:center;background:radial-gradient(circle,#1d2a3f 0,transparent 65%)}
+.rings:before,.rings:after{content:"";position:absolute;inset:14%;border-radius:50%;border:2px dashed var(--red)}
+.rings:after{inset:32%;border-color:var(--blue);border-style:solid}
+.rings i{width:18%;aspect-ratio:1;background:var(--gold);border-radius:3px;box-shadow:0 0 24px var(--gold);transform:rotate(45deg)}
+/* how */
+.how{max-width:760px;margin:0 auto;padding:22px 16px 40px}
+.how h2{font-size:1.8rem;margin:8px 0 14px}
+.how p,.how li{color:#c9d3e2;line-height:1.5}
+table{width:100%;border-collapse:collapse;margin:12px 0}
+td,th{border-bottom:1px solid var(--line);padding:9px 8px;text-align:left;vertical-align:top}
+td:first-child{font-family:Orbitron,sans-serif;font-size:1.3rem;color:var(--gold);width:2.2em}
+/* game */
+.game{max-width:760px;margin:0 auto;padding:10px 10px 24px;display:flex;flex-direction:column;gap:10px}
+.top{display:flex;justify-content:space-between;align-items:center}
+.top h3{font-size:1.2rem}
+.arena{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center}
+.dieWrap{display:flex;flex-direction:column;align-items:center;gap:4px;opacity:.45;transition:opacity .2s}
+.dieWrap.on{opacity:1}
+.dieWrap span{font-size:.8rem;color:var(--mut)}
+.die{width:72px;height:72px;perspective:420px;display:grid;place-items:center}
+.die .air{width:56px;height:56px;transform-style:preserve-3d}
+.cube{width:56px;height:56px;position:relative;transform-style:preserve-3d;transition:transform 1.5s cubic-bezier(.15,.7,.2,1)}
+.f{position:absolute;inset:0;border-radius:9px;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:7px;background:linear-gradient(145deg,var(--d1),var(--d2));border:1px solid #ffffff55;box-shadow:inset 0 0 12px #0008}
+.f i{width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ddd 60%,#999);align-self:center;justify-self:center;box-shadow:0 1px 2px #000a}
+.f1{transform:translateZ(28px)}.f2{transform:rotateY(90deg) translateZ(28px)}.f3{transform:rotateX(90deg) translateZ(28px)}
+.f4{transform:rotateX(-90deg) translateZ(28px)}.f5{transform:rotateY(-90deg) translateZ(28px)}.f6{transform:rotateY(180deg) translateZ(28px)}
+.hop{animation:hop 1.5s cubic-bezier(.3,0,.4,1)}
+@keyframes hop{0%{transform:translateY(0)}20%{transform:translateY(-30px) scale(1.25)}45%{transform:translateY(0) scale(1)}60%{transform:translateY(-12px)}80%{transform:translateY(0)}90%{transform:translateY(-4px)}100%{transform:translateY(0)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:116px;display:flex;flex-direction:column;gap:6px}
+.card b{font-family:Orbitron,sans-serif;font-size:1rem}
+.card p{margin:0;color:#c9d3e2;font-size:.95rem;line-height:1.3}
+.card .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.card .btn{padding:.45em 1em;font-size:.9rem}
+.turnT{color:var(--red)}.turnA{color:var(--blue)}
+.boardBox{display:flex;justify-content:center}
+.board{display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(11,1fr);width:min(100%,calc((100vh - 360px)*9/11 + 40px),620px);min-width:300px;aspect-ratio:9/11;gap:1px;background:#0a0d12;border:3px solid #2b3a52;border-radius:8px;padding:2px;box-shadow:0 0 40px #0009}
+.cell{position:relative;display:grid;place-items:center;background:#252a33;border:0;padding:0;border-radius:2px}
+.cell.road{background:repeating-linear-gradient(90deg,#262b34 0 46%,#303642 46% 54%,#262b34 54%)}
+.cell.bld{background:#1d3a24}
+.cell.bld:after{content:"";position:absolute;inset:16%;background:linear-gradient(135deg,#a9a49b,#6c6a66);border-radius:2px;box-shadow:2px 3px 4px #000a}
+.cell.bld.o:after{background:linear-gradient(135deg,#d27a50,#8f4426)}
+.cell.wat{background:radial-gradient(circle,#2d8ed0,#17507f)}
+.cell.ctl{background:#10243f;box-shadow:inset 0 0 0 2px var(--blue),0 0 14px var(--blue);z-index:1}
+.cell.ctl:before{content:"H";position:absolute;font:900 1rem Orbitron,sans-serif;color:var(--gold);width:62%;aspect-ratio:1;border:2px solid var(--gold);border-radius:50%;display:grid;place-items:center;top:19%;left:19%;opacity:.8}
+.cell.hl{box-shadow:inset 0 0 0 3px var(--gold);animation:pl 1s infinite alternate;z-index:2}
+.cell.hl.atk{box-shadow:inset 0 0 0 3px #fff}
+@keyframes pl{to{filter:brightness(1.7)}}
+.tok{position:relative;z-index:3;width:78%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:clamp(.8rem,3.4vw,1.3rem);box-shadow:0 3px 6px #000c,inset 0 -4px 6px #0006,inset 0 3px 4px #fff5;border:2px solid #fff9}
+.tok.T{background:radial-gradient(circle at 35% 30%,#ff7a7a,var(--red2))}
+.tok.A{background:radial-gradient(circle at 35% 30%,#7dbcff,var(--blue2))}
+.tok.sel{outline:3px solid var(--gold);outline-offset:1px}
+.tok.can{animation:pl .7s infinite alternate}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.team{background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:8px 10px;transition:box-shadow .2s}
+.team.T.act{border-color:var(--red);box-shadow:0 0 18px #ff3b3b66}
+.team.A.act{border-color:var(--blue);box-shadow:0 0 18px #3b9bff66}
+.team h3{font-size:.85rem}.team.T h3{color:var(--red)}.team.A h3{color:var(--blue)}
+.pips{display:flex;gap:5px;margin:6px 0 4px}
+.pip{flex:1;height:14px;border-radius:3px;background:#333b49}
+.T .pip.on{background:var(--red)}.A .pip.on{background:var(--blue)}
+.T .pip.res{background:#5a2020}.A .pip.res{background:#1f3c63}
+.pip.dead{background:repeating-linear-gradient(45deg,#111 0 4px,#333 4px 8px)}
+.team small{color:var(--mut)}
+.over{position:fixed;inset:0;background:#000d;display:grid;place-items:center;z-index:9;padding:20px}
+.over div{background:var(--panel);border:2px solid var(--gold);border-radius:14px;padding:26px;text-align:center;max-width:420px;display:flex;flex-direction:column;gap:14px}
+.over h2{font-size:1.7rem}
+@media(max-width:520px){.arena{grid-template-columns:auto 1fr auto;gap:4px}.die{width:62px;height:62px}.card{padding:8px}}
+@media(prefers-reduced-motion:reduce){.cube{transition-duration:.01s}.hop,.cell.hl,.tok.can{animation:none}}
+.game{--s:46px;max-width:720px;margin:0 auto;padding:8px 6px 14px;display:flex;flex-direction:column;align-items:center;gap:8px}
+@media(max-width:480px){.game{--s:38px}}
+.hud{text-align:center;line-height:1.2;min-height:40px}
+.hud .who{font-size:.6rem;letter-spacing:.12em;text-transform:uppercase}
+.hud b{display:block;font:700 1rem Orbitron,"Segoe UI",sans-serif;color:var(--gold)}
+.hud small{display:block;font-size:.6rem;color:var(--mut)}
+.row3{display:flex;align-items:center;justify-content:center;gap:2px;width:100%}
+.dieWrap{opacity:.4;transition:opacity .2s;cursor:pointer;flex:none;display:block}
+.dieWrap.on{opacity:1}
+.die{width:calc(var(--s) + 14px);height:calc(var(--s) + 14px);perspective:380px;display:grid;place-items:center}
+.die .air{width:var(--s);height:var(--s);transform-style:preserve-3d}
+.cube{width:var(--s);height:var(--s)}
+.f{padding:calc(var(--s)/8);border-radius:calc(var(--s)/5)}
+.f i{width:calc(var(--s)/6.5);height:calc(var(--s)/6.5)}
+.f1{transform:translateZ(calc(var(--s)/2))}.f2{transform:rotateY(90deg) translateZ(calc(var(--s)/2))}.f3{transform:rotateX(90deg) translateZ(calc(var(--s)/2))}
+.f4{transform:rotateX(-90deg) translateZ(calc(var(--s)/2))}.f5{transform:rotateY(-90deg) translateZ(calc(var(--s)/2))}.f6{transform:rotateY(180deg) translateZ(calc(var(--s)/2))}
+.boardBox{flex:none}
+.board{width:min(calc(100vw - 2*var(--s) - 38px),560px,calc((100vh - 230px)*9/11));min-width:0}
+.bar{display:flex;gap:8px}
+.btn.sm{padding:.35em 1.1em;font-size:.8rem}
+.teams{width:100%;max-width:560px}
+.team{padding:5px 8px}.team h3{font-size:.6rem}.team small{font-size:.6rem}.pips{margin:3px 0 2px}.pip{height:8px}
+.rowT{display:flex;align-items:center;justify-content:center;gap:12px;width:100%}
+.hud{min-width:120px}
+@media(max-width:480px){.game{--s:34px}}
+.board{grid-template-columns:repeat(11,1fr);grid-template-rows:repeat(15,1fr);aspect-ratio:11/15;width:min(calc(100vw - 16px),520px,calc((100vh - 235px)*11/15))}
+.tok{font-size:clamp(.65rem,3vw,1.15rem)}
+
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%;max-width:560px}
+.side{display:flex;align-items:center;gap:2px;background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:4px 6px;transition:box-shadow .2s}
+.side.T.act{border-color:var(--red);box-shadow:0 0 18px #ff3b3b66}.side.A.act{border-color:var(--blue);box-shadow:0 0 18px #3b9bff66}
+.st{flex:1;min-width:0}
+.st h3{font-size:.62rem}.side.T h3{color:var(--red)}.side.A h3{color:var(--blue)}
+.sr{display:flex;justify-content:space-between;gap:4px;font-size:.66rem;color:var(--mut);line-height:1.35}
+.sr b{color:var(--txt);font-family:Orbitron,sans-serif;font-weight:700}
+.game .board{grid-template-rows:repeat(13,1fr);aspect-ratio:11/13;width:min(calc(100vw - 16px),520px,calc((100vh - 250px)*11/13))}
+.cell.bT{background:linear-gradient(#4d171c,#2f0e11)}
+.cell.bA{background:linear-gradient(#10315a,#0b1f3a)}
+.cell.eT:before{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--red);box-shadow:0 0 8px var(--red)}
+.cell.eA:before{content:'';position:absolute;left:0;right:0;top:0;height:3px;background:var(--blue);box-shadow:0 0 8px var(--blue)}
+.cell.lb:after{content:attr(data-l);position:absolute;font:700 .5rem Orbitron,sans-serif;letter-spacing:.08em;opacity:.8;white-space:nowrap}
+.cell.lT:after{color:#ff7a7a}.cell.lA:after{color:#7dbcff}
+.cube{transition:transform .3s cubic-bezier(.15,.7,.2,1)}
+.hop{animation:hop .3s cubic-bezier(.3,0,.4,1)}
+@media(prefers-reduced-motion:reduce){.cube{transition-duration:.01s}.hop{animation:none}}
+.tok.sh:after{content:"🛡️";position:absolute;right:-30%;top:-34%;font-size:.8em}
+.tok.sh{box-shadow:0 0 0 2px #ffc83d,0 0 10px #ffc83d,0 3px 6px #000c}
+.credit{color:var(--mut);font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;margin-top:6px}.credit b{color:var(--gold);font-family:Orbitron,sans-serif}
+
+/* static, no-scroll pages */
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+#app{height:100vh;height:100dvh;overflow:hidden}
+.home{height:100%;min-height:0;gap:2.6vh;padding:12px;overflow:hidden}
+.home .logo{font-size:clamp(2.2rem,min(12.5vw,10vh),6rem)}
+.home .rings{width:min(240px,56vw,22vh)}
+.how{height:100%;max-width:560px;margin:0 auto;padding:10px 14px 12px;display:flex;flex-direction:column;overflow:hidden;font-size:clamp(.7rem,1.8vh,.9rem)}
+.how .hb{flex:1;min-height:0;overflow:hidden}
+.how h2{font-size:clamp(.85rem,2.3vh,1.05rem);margin:1.1vh 0 .6vh}
+.how p,.how li{line-height:1.3;margin:0}
+.how ul{margin:0;padding-left:1.2em}
+.how table{margin:0}.how td,.how th{padding:.45vh 6px}
+.how td:first-child{font-size:1em;width:3.4em;white-space:nowrap}
+.how .hf{display:flex;gap:10px;padding-top:8px}.how .hf .btn{flex:1}
+.game{height:100%;width:100%;max-width:560px;margin:0 auto;padding:6px;gap:6px;overflow:hidden}
+.game .side{width:100%;flex:none;gap:6px}
+.game .hud{min-height:0;min-width:0;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;justify-content:center;flex:none}
+.game .hud b{display:inline;font-size:.95rem}.game .hud small{display:inline}.game .hud .who{font-size:.62rem}
+.game .boardBox{flex:1;min-height:0;width:100%;container-type:size;display:flex;justify-content:center;align-items:center}
+.game .board{width:min(100cqw,calc(100cqh*11/13));height:auto;max-width:none;aspect-ratio:11/13}
+.st .rows{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.st .pips{max-width:220px}
+
+/* fit to real visible height, bigger dice, panels hug the board */
+#app,.home,.how{height:var(--vh,100dvh)}
+.game{height:var(--vh,100dvh);justify-content:center;gap:6px;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));--s:56px}
+@media(max-width:480px){.game{--s:52px}}
+.game .boardBox{flex:none;width:auto;container-type:normal;display:block}
+.game .board{width:min(calc(100vw - 12px),548px,calc((var(--vh,100dvh) - 250px)*11/13));height:auto;aspect-ratio:11/13}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function(){
+var app=document.getElementById('app');
+var MAP=["...........","...........","...........",".##.#.#.##.","...........",".#.##.##.#.","....WWW....",".#.##.##.#.","...........",".##.#.#.##.","...........","...........","..........."];
+var R=13,C=11,NEED=3,TEAM=8;
+var ACT={1:["Move 1","Move one unit 1 space."],2:["Move 2","Move one unit 2 spaces, or two units 1 space each."],3:["Move 3","Move one unit 3 spaces, or split the 3 steps between up to three units (1 space each)."],4:["Protect","Protect one of your units until your next turn. Enemies can't attack it."],5:["Attack","Kill an adjacent enemy: left, right, front or back."],6:["Attack","Kill an adjacent enemy: left, right, front or back."]};
+var NAME={T:"Red Army",A:"Blue Army"};
+var S,rolling=false,ang={T:[0,0],A:[0,0]};
+var TG={1:[0,0],2:[0,-90],3:[-90,0],4:[90,0],5:[0,90],6:[0,180]};
+var PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+
+var cur='';
+function show(h){cur=h;try{if(h==='play')play();else if(h==='how')how();else home()}catch(e){app.innerHTML='<div class="home"><p class="tag">Something went wrong: '+String(e&&e.message||e)+'</p><button class="btn" onclick="location.reload()">Reload</button></div>'}try{window.scrollTo(0,0)}catch(e){}}
+function go(n){show(n)}
+function route(){var h=(location.hash||'').replace('#','');show(h==='play'||h==='how'?h:'home')}
+function home(){
+ app.innerHTML='<div class="home"><div class="rings"><i></i></div><h1 class="logo"><span class="lf">F</span><span class="c">CONTROL</span></h1><p class="tag">Storm the enemy base or hold your own. Eight fighters each, one roll of the dice per turn.</p><div class="menu"><a class="btn" id="bp" href="#play">Play game</a><a class="btn ghost" id="bh" href="#how">Learn how to play</a></div><div class="credit">Developed by <b>Faridex Labs</b></div></div>';
+ document.getElementById('bp').onclick=function(){go('play');return false};
+ document.getElementById('bh').onclick=function(){go('how');return false};
+
+}
+function how(){
+ var T=[['1','Move 1','One unit 1 space.'],['2','Move 2','One unit 2 spaces, or two units 1 each.'],['3','Move 3','One unit 3 spaces, or up to three units 1 each. Roll again!'],['4','Protect','Shield one unit until your next turn.'],['5 · 6','Attack','Kill an adjacent enemy. A 6 lets you roll again!']],rows='';
+ T.forEach(function(x){rows+='<tr><td>'+x[0]+'</td><td><b>'+x[1]+'</b> – '+x[2]+'</td></tr>'});
+ app.innerHTML='<div class="how"><div class="hb"><h2>How to play</h2><p>Two players, one screen. <b class="turnT">Red Army</b> plays first, then <b class="turnA">Blue Army</b>. Each side has 8 members, already inside its own base: red at the top, blue at the bottom.</p><h2>Goal</h2><ul><li>Get <b>3 members inside the enemy base</b> at the same time to win.</li><li>A team with <b>fewer than 3 members</b> left loses. If both are below 3, it is a tie.</li></ul><h2>Your turn: roll the dice</h2><table>'+rows+'</table><h2>Rules</h2><ul><li>Tap a unit, then a lit tile. Units move up, down, left or right.</li><li>Buildings, water and other units block the way.</li><li>Protect lasts until your own next turn starts. A killed member is gone for good.</li><li>If a roll has no legal move, the turn is skipped.</li></ul></div><div class="hf"><a class="btn ghost sm" id="bk" href="#home">Back</a><a class="btn sm" id="bg" href="#play">Play game</a></div></div>';
+ document.getElementById('bk').onclick=function(){go('home');return false};
+ document.getElementById('bg').onclick=function(){go('play');return false};
+}
+function dieHTML(id,c1,c2){
+ var f='';for(var n=1;n<=6;n++){var d='';for(var k=0;k<9;k++)d+=PIPS[n].indexOf(k)>-1?'<i></i>':'<span></span>';f+='<div class="f f'+n+'">'+d+'</div>';}
+ return '<div class="dieWrap" id="w'+id+'" title="'+NAME[id]+'"><div class="die"><div class="air" id="a'+id+'"><div class="cube" id="c'+id+'" style="--d1:'+c1+';--d2:'+c2+'">'+f+'</div></div></div></div>';
+}
+function newGame(){
+ var u=[];
+ [2,4,6,8].forEach(function(c,i){u.push({id:'T'+i,t:'T',r:0,c:c,s:'on',sh:false});u.push({id:'T'+(i+4),t:'T',r:1,c:c,s:'on',sh:false});u.push({id:'A'+i,t:'A',r:R-1,c:c,s:'on',sh:false});u.push({id:'A'+(i+4),t:'A',r:R-2,c:c,s:'on',sh:false})});
+ S={n:0,turn:'T',phase:'roll',roll:0,u:u,p:null,msg:'',note:'',win:null,why:''};
+}
+function play(){
+ newGame();ang={T:[0,0],A:[0,0]};rolling=false;
+ app.innerHTML='<div class="game"><div class="side T" id="sdT">'+dieHTML('T','#ff5a5a','#a01212')+'<div class="st" id="tmT"></div></div><div class="hud" id="hud"></div><div class="boardBox"><div class="board" id="bd"></div></div><div class="side A" id="sdA">'+dieHTML('A','#4aa5ff','#0f4aa0')+'<div class="st" id="tmA"></div></div><div id="ov"></div></div>';
+ ['T','A'].forEach(function(t){document.getElementById('w'+t).onclick=function(){if(S.turn===t)rollIt()}});
+ document.getElementById('bd').onclick=function(e){var el=e.target.closest('.cell');if(el)clickCell(+el.dataset.r,+el.dataset.c)};
+ draw();
+}
+function at(r,c){for(var i=0;i<S.u.length;i++){var x=S.u[i];if(x.s==='on'&&x.r===r&&x.c===c)return x}return null}
+function tile(r,c){return MAP[r][c]}
+function open_(r,c){return r>=0&&c>=0&&r<R&&c<C&&'#W'.indexOf(tile(r,c))<0&&!at(r,c)}
+var D=[[1,0],[-1,0],[0,1],[0,-1]];
+function nbrOpen(u){return D.map(function(d){return[u.r+d[0],u.c+d[1]]}).filter(function(p){return open_(p[0],p[1])})}
+function foes(u){return D.map(function(d){return at(u.r+d[0],u.c+d[1])}).filter(function(x){return x&&x.t!==u.t&&!x.sh})}
+function mine(){return S.u.filter(function(x){return x.t===S.turn&&x.s==='on'})}
+function legal(){
+ var p=S.p;if(!p)return false;
+ if(p.k==='move')return p.steps>0&&mine().some(function(u){return nbrOpen(u).length>0});
+ if(p.k==='shield')return mine().some(function(u){return !u.sh});
+ if(p.k==='attack')return mine().some(function(u){return foes(u).length>0});
+   return false;
+}
+function hint(){
+ var p=S.p;if(!p)return '';
+ if(p.k==='shield')return 'Tap a unit to protect';
+ if(p.k==='move')return (p.sel?'Tap tile':'Tap unit')+(p.steps>1?' · '+p.steps+' steps left':'');
+ if(p.k==='attack')return p.sel?'Tap enemy':'Tap unit';
+  return 'Tap tile';
+}
+function rollIt(){
+ if(S.phase!=='roll'||rolling||S.win)return;
+ rolling=true;var G=S,t=S.turn,n=1+Math.floor(Math.random()*6);
+ var g=TG[n],a=ang[t],nx=a[0]+360+(((g[0]-a[0])%360)+360)%360,ny=a[1]+360+(((g[1]-a[1])%360)+360)%360;
+ ang[t]=[nx,ny];
+ var cu=document.getElementById('c'+t),ai=document.getElementById('a'+t);
+ ai.classList.remove('hop');void ai.offsetWidth;ai.classList.add('hop');
+ cu.style.transform='rotateX('+nx+'deg) rotateY('+ny+'deg)';
+ S.msg='';draw();
+ setTimeout(function(){
+  if(S!==G)return;
+  rolling=false;S.roll=n;S.phase='act';
+  S.p=n===1?{k:'move',steps:1,sel:null}:n===2?{k:'move',steps:2,sel:null}:n===3?{k:'move',steps:3,sel:null}:n===4?{k:'shield',left:1}:{k:'attack',sel:null};
+  if(!legal()){S.msg='No move';draw();var nn=S.n;setTimeout(function(){if(S===G&&S.n===nn&&!S.win&&S.phase==='act')endTurn('No move')},550);return}
+  S.msg=hint();draw();
+ },330);
+}
+function endTurn(note){
+ var bonus=(S.roll===3||S.roll===6)&&!S.win,r=S.roll;
+ S.n++;S.phase='roll';S.p=null;S.roll=0;S.msg='';
+ if(bonus){S.note=(note?note+' · ':'')+'Rolled '+r+': roll again!'}
+ else{S.turn=S.turn==='T'?'A':'T';S.note=note||'';S.u.forEach(function(x){if(x.t===S.turn)x.sh=false})}
+ draw();
+}
+function inBase(u){return u.s==='on'&&(u.t==='T'?u.r>=R-2:u.r<=1)}
+function alive(t){return S.u.filter(function(x){return x.t===t&&x.s==='on'}).length}
+function checkWin(){
+ var b={T:0,A:0};S.u.forEach(function(x){if(inBase(x))b[x.t]++});
+ if(b.T>=NEED){S.win='T';S.why='3 Red Army members are inside the Blue base.'}
+ else if(b.A>=NEED){S.win='A';S.why='3 Blue Army members are inside the Red base.'}
+ else{
+  var lt=alive('T')<NEED,la=alive('A')<NEED;
+  if(lt&&la){S.win='tie';S.why='Both teams have fewer than 3 members left.'}
+  else if(lt){S.win='A';S.why='Red Blue Army has fewer than 3 members left.'}
+  else if(la){S.win='T';S.why='Blue Army has fewer than 3 members left.'}
+ }
+ return !!S.win;
+}
+function clickCell(r,c){
+ if(S.phase!=='act'||S.win)return;
+ var p=S.p,u=at(r,c);
+ if(p.k==='move'){
+  if(u&&u.t===S.turn){if(!nbrOpen(u).length)return;p.sel=u;S.msg=hint();draw();return}
+  if(!u&&p.sel&&nbrOpen(p.sel).some(function(q){return q[0]===r&&q[1]===c})){
+   var m=p.sel;m.r=r;m.c=c;p.steps--;
+   if(checkWin()){draw();return}
+   if(p.steps<=0||!legal()){endTurn();return}
+   S.msg=hint();draw();
+  }
+  return;
+ }
+ if(p.k==='shield'){
+  if(u&&u.t===S.turn&&!u.sh){u.sh=true;endTurn('Protected')}
+  return;
+ }
+ if(p.k==='attack'){
+  if(u&&u.t===S.turn&&foes(u).length){p.sel=u;S.msg=hint();draw();return}
+  if(u&&u.t!==S.turn&&p.sel&&foes(p.sel).indexOf(u)>-1){
+   var note='Enemy killed';u.s='dead';u.r=u.c=-1;
+   if(checkWin()){draw();return}
+   endTurn(note);
+  }
+  return;
+ }
+}
+function draw(){
+ var p=S.p,hl={},cans={};
+ if(S.phase==='act'&&p&&!S.win){
+  if(p.k==='move'&&p.sel)nbrOpen(p.sel).forEach(function(q){hl[q[0]+','+q[1]]=1});
+  if(p.k==='move'&&!p.sel)mine().forEach(function(u){if(nbrOpen(u).length)cans[u.id]=1});
+  if(p.k==='shield')mine().forEach(function(u){if(!u.sh)cans[u.id]=1});
+  if(p.k==='attack'){if(p.sel)foes(p.sel).forEach(function(x){hl[x.r+','+x.c]=2});else mine().forEach(function(u){if(foes(u).length)cans[u.id]=1})}
+ }
+ var h='';
+ for(var r=0;r<R;r++)for(var c=0;c<C;c++){
+  var t=tile(r,c),cl='cell '+(t==='#'?'bld'+((r+c)%3===0?' o':''):t==='W'?'wat':'road'),k=r+','+c;
+  var lab='';if(r<=1)cl+=' bT'+(r===1?' eT':'');else if(r>=R-2)cl+=' bA'+(r===R-2?' eA':'');
+  if(hl[k])cl+=' hl'+(hl[k]===2?' atk':'');
+  var u=at(r,c),inner='';
+  if(u)inner='<div class="tok '+u.t+(u.sh?' sh':'')+(p&&p.sel===u?' sel':'')+(cans[u.id]?' can':'')+'">'+'🪖'+'</div>';
+  h+='<button class="'+cl+'" data-r="'+r+'" data-c="'+c+'" data-l="'+lab+'" aria-label="Tile '+(r+1)+','+(c+1)+'">'+inner+'</button>';
+ }
+ document.getElementById('bd').innerHTML=h;
+ ['T','A'].forEach(function(t){document.getElementById('w'+t).className='dieWrap'+(S.turn===t&&!S.win?' on':'')});
+ var act,hn;
+ if(S.phase==='roll'){act=rolling?'Rolling…':'Tap your dice to roll';hn=rolling?'':S.note}else{act=ACT[S.roll][0];hn=S.msg}
+ document.getElementById('hud').innerHTML='<span class="who turn'+S.turn+'">'+NAME[S.turn]+'</span><b>'+act+'</b><small>'+(hn||'&nbsp;')+'</small>';
+  ['T','A'].forEach(function(t){
+  var e=t==='T'?'A':'T',us=S.u.filter(function(x){return x.t===t}),pp='';
+  var dead=us.filter(function(x){return x.s==='dead'}).length,inB=us.filter(inBase).length;
+  var kills=S.u.filter(function(x){return x.t===e&&x.s==='dead'}).length;
+  us.forEach(function(x){pp+='<div class="pip '+x.s+'"></div>'});
+  function row(l,v){return '<div class="sr"><span>'+l+'</span><b>'+v+'</b></div>'}
+  document.getElementById('tm'+t).innerHTML='<h3>'+(t==='T'?'RED ARMY':'BLUE ARMY')+'</h3><div class="pips">'+pp+'</div><div class="rows">'+row('Enemies killed',kills)+row('Left alive',TEAM-dead)+row('Lost',dead)+row('In enemy base',inB+' / '+NEED)+'</div>';
+  document.getElementById('sd'+t).className='side '+t+(S.turn===t&&!S.win?' act':'');
+ });
+ document.getElementById('ov').innerHTML=S.win?'<div class="over"><div><h2 class="'+(S.win==='tie'?'':'turn'+S.win)+'">'+(S.win==='T'?'Red Army wins':S.win==='A'?'Blue Army wins':'Tie game')+'</h2><p class="tag">'+S.why+'</p><button class="btn" id="pa" type="button">Restart</button><button class="btn ghost" id="mn" type="button">Exit</button></div></div>':'';
+ if(S.win){document.getElementById('pa').onclick=play;document.getElementById('mn').onclick=function(){go('home')}}
+}
+var loads=0;try{loads=(+sessionStorage.getItem('fc')||0)+1;sessionStorage.setItem('fc',loads)}catch(e){}
+function say(t){var s=document.getElementById('st2');if(s)s.textContent=t}
+function diag(){setTimeout(function(){try{var b=document.getElementById('bp');if(!b)return;var r=b.getBoundingClientRect();var el=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);var ok=el&&(el===b||b.contains(el));say('Loads '+loads+' · Play button '+(ok?'reachable':'BLOCKED by '+(el?el.tagName+'.'+el.className:'nothing, top='+Math.round(r.top)))+' · screen '+innerWidth+'x'+innerHeight)}catch(e){say('diag: '+e.message)}},150)}
+function tg(e){var t=e.target;return t&&t.tagName?t.tagName+(t.id?'#'+t.id:'')+(typeof t.className==='string'&&t.className?'.'+t.className:''):'?'}
+['pointerdown','touchstart','click'].forEach(function(n){document.addEventListener(n,function(e){var x=e.clientX,y=e.clientY;if(e.touches&&e.touches[0]){x=e.touches[0].clientX;y=e.touches[0].clientY}
+ say(n+' at '+Math.round(x)+','+Math.round(y)+' on '+tg(e)+' · loads '+loads);
+ if(n==='click'&&e.isTrusted&&(x>0||y>0)&&document.querySelector('.home')){var bs=document.querySelectorAll('#app a.btn');for(var i=0;i<bs.length;i++){var r=bs[i].getBoundingClientRect();if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom&&!(bs[i]===e.target||bs[i].contains(e.target))){e.stopPropagation();e.preventDefault();bs[i].click();return}}}},true)});
+window.addEventListener('hashchange',function(){var h=(location.hash||'').replace('#','')||'home';if(h!==cur)show(h)});function fit(){var h=(window.visualViewport&&visualViewport.height)||innerHeight;document.documentElement.style.setProperty('--vh',Math.floor(h)+'px')}
+fit();addEventListener('resize',fit);addEventListener('orientationchange',fit);if(window.visualViewport)visualViewport.addEventListener('resize',fit);
+route();
+})();
+</script>
+</body>
+</html>
